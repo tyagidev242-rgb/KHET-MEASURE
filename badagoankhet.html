@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Khet Map - 1 Bigha = 843 sq m</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body { margin:0; font-family:Arial; }
+#map { height:85vh; width:100%; }
+#panel { padding:10px; background:white; }
+button {
+  padding:8px 12px;
+  margin:5px;
+  background:#2e7d32;
+  color:white;
+  border:none;
+  border-radius:6px;
+}
+h3 { margin:5px 0; }
+</style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+</head>
+<body>
+
+<div id="panel">
+<button onclick="clearPoints()">Clear</button>
+<h3 id="area">Area: 0 Bigha</h3>
+</div>
+
+<div id="map"></div>
+
+<script>
+
+// ?? Village center (Badagaon area)
+var map = L.map('map').setView([28.8737282, 77.3338783], 17);
+
+// Satellite view
+L.tileLayer(
+'https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+subdomains:['mt0','mt1','mt2','mt3'],
+maxZoom:20
+}).addTo(map);
+
+var points = [];
+var polygon;
+
+// Shoelace formula
+function calculateArea(coords){
+var area = 0;
+for (var i = 0; i < coords.length; i++) {
+var j = (i + 1) % coords.length;
+area += coords[i][0] * coords[j][1];
+area -= coords[j][0] * coords[i][1];
+}
+return Math.abs(area / 2);
+}
+
+map.on('click', function(e){
+
+points.push([e.latlng.lat, e.latlng.lng]);
+
+if(polygon){
+map.removeLayer(polygon);
+}
+
+polygon = L.polygon(points,{color:'green', fillOpacity:0.4}).addTo(map);
+
+if(points.length > 2){
+
+// Convert lat/lng to meters approx
+var meterPoints = points.map(function(p){
+return [
+p[0] * 111320,
+p[1] * 111320 * Math.cos(p[0] * Math.PI/180)
+];
+});
+
+var areaMeters = calculateArea(meterPoints);
+
+// ?? 1 Bigha = 843 sq meter
+var bigha = areaMeters / 843;
+
+document.getElementById("area").innerHTML =
+"Area: " + bigha.toFixed(2) + " Bigha";
+
+}
+
+});
+
+function clearPoints(){
+points = [];
+if(polygon){ map.removeLayer(polygon); }
+document.getElementById("area").innerHTML = "Area: 0 Bigha";
+}
+
+</script>
+
+</body>
+</html>
